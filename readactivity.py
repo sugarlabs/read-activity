@@ -998,7 +998,12 @@ class ReadActivity(activity.Activity):
             self._view_toolbar.show_inverted_colors_button()
 
         self._view.setup(self)
-        self._view.load_document(filepath)
+        if self._view.load_document(filepath) is False:
+            # The viewer has logged why, e.g. a journal object whose
+            # content does not match its mime type.  Stop here rather
+            # than crash in the table of contents, metadata, or page
+            # setup below, which all need a loaded document.
+            return
 
         self._want_document = False
 

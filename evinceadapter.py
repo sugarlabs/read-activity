@@ -25,6 +25,8 @@ class EvinceViewer():
 
     def __init__(self):
         self._view_notify_zoom_handler = None
+        self._document = None
+        self._model = None
         EvinceDocument.init()
         self._view = EvinceView.View()
 
@@ -57,7 +59,9 @@ class EvinceViewer():
                 EvinceDocument.Document.factory_get_document(file_path)
         except GObject.GError as e:
             _logger.error('Can not load document: %s', e)
-            return
+            self._document = None
+            self._model = None
+            return False
         else:
             self._model = EvinceView.DocumentModel()
             self._model.set_document(self._document)
@@ -74,6 +78,7 @@ class EvinceViewer():
             self._model.set_min_scale(min_scale * self.dpi / 72.0)
             self._model.set_max_scale(max_scale * self.dpi / 72.0)
             """
+            return True
 
     def __view_touch_event_cb(self, widget, event):
         if event.type == Gdk.EventType.TOUCH_BEGIN:
@@ -272,10 +277,12 @@ class EvinceViewer():
         self._model.connect('page-changed', handler)
 
     def update_toc(self, activity):
+        if self._model is None:
+            return False
         if self._validate_min_version(3, 5):
             # check version because does not work and crash with older evince
             doc = self._model.get_document()
-            if not doc.has_document_links():
+            if doc is None or not doc.has_document_links():
                 logging.error('The pdf file does not have a index')
                 return False
             else:
